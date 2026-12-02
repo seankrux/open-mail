@@ -11,6 +11,7 @@
 // node_modules/@playwright/test (OpenSEO has one), or install it globally.
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 
 const require = createRequire(import.meta.url);
 const playwrightPath =
@@ -35,7 +36,7 @@ export async function openPage(browser, port, path, { width = 1440, height = 900
 	return page;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
 	const [port, outDir, ...shots] = process.argv.slice(2);
 	if (!port || !outDir || shots.length === 0) {
 		console.error("usage: node scripts/shoot.mjs <gateway port> <out dir> <name>=<path>[@WxH][#dark] ...");
