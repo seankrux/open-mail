@@ -40,7 +40,10 @@ const created = await http(
 	JSON.stringify({ name: "Dev", email: to }),
 	{ "content-type": "application/json", origin: `http://${gwHost}` },
 );
-console.log(`mailbox ${to}: ${created.status === 201 ? "created" : created.status === 409 ? "exists" : `${created.status} ${created.body}`}`);
+if (created.status !== 201 && created.status !== 409) {
+	throw new Error(`mailbox ${to}: ${created.status} ${created.body.slice(0, 200)}`);
+}
+console.log(`mailbox ${to}: ${created.status === 201 ? "created" : "exists"}`);
 
 const now = Date.now();
 const day = 86_400_000;
@@ -104,7 +107,9 @@ async function deliver(msg, fromAddr) {
 		`/cdn-cgi/local/email?from=${encodeURIComponent(fromAddr)}&to=${encodeURIComponent(to)}`,
 		msg.raw,
 	);
-	if (res.status >= 300) console.log(`  deliver failed ${res.status} ${res.body.slice(0, 200)}`);
+	if (res.status >= 300) {
+		throw new Error(`deliver failed ${res.status} ${res.body.slice(0, 200)}`);
+	}
 	return msg.messageId;
 }
 
