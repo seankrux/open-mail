@@ -10,7 +10,20 @@ cp .dev.vars.example .dev.vars              # optional: AI keys, a real mail tra
 pnpm everyapp dev                           # http://openmail.localhost:8787, signed in as a seeded owner
 ```
 
-`pnpm test`, `pnpm types:check`, `pnpm build`, `pnpm check:deploy` (what `everyapp deploy` checks before it uploads, run offline on a production build) and `pnpm check:runbook` (every name the runbook says to `secret set` is a Gateway setting) are described in [docs/EVERY_APP.md](EVERY_APP.md#tests-and-checks).
+## Match GitHub validation
+
+From the repository root, use Node.js 24 and the pnpm version pinned in `package.json` (10.34.5).
+
+```bash
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm types:check
+pnpm test
+pnpm build
+pnpm check:deploy
+pnpm check:runbook
+```
+
+`pnpm check:deploy` validates the production build offline. `pnpm check:runbook` verifies the Gateway setting names used in the runbook. See [Tests and checks](EVERY_APP.md#tests-and-checks) for details.
 
 ## Stack
 
