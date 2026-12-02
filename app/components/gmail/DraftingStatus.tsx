@@ -66,24 +66,29 @@ export function DraftingNotice({
 	className?: string;
 }) {
 	const status = useDraftJob(mailboxId, { emailId, threadId });
-	if (!status) return null;
-	if (status.state === "failed") {
-		return (
-			<div className={cn("flex items-center gap-2 text-sm text-warning", className)}>
-				<TriangleAlert className="size-3.5 shrink-0" aria-hidden />
-				<span>
-					Couldn't draft a reply. <span className="text-muted-foreground">Ask the agent to draft one.</span>
-				</span>
-			</div>
-		);
-	}
+	const queued = status?.state === "queued" ? status : null;
+	const message = "Drafting reply…";
+
 	return (
-		<div className={cn("flex items-center gap-2 text-sm text-muted-foreground tabular-nums", className)} aria-live="polite">
-			<LoaderCircle className="size-3.5 shrink-0 animate-spin" aria-hidden />
-			<span>
-				Drafting reply… {status.elapsed}
-				{status.estimate && ` (usually ${status.estimate})`}
-			</span>
-		</div>
+		<>
+			<span role="status" className="sr-only">{queued && message}</span>
+			{status?.state === "failed" && (
+				<div className={cn("flex items-center gap-2 text-sm text-warning", className)}>
+					<TriangleAlert className="size-3.5 shrink-0" aria-hidden />
+					<span>
+						Couldn't draft a reply. <span className="text-muted-foreground">Ask the agent to draft one.</span>
+					</span>
+				</div>
+			)}
+			{queued && (
+				<div className={cn("flex items-center gap-2 text-sm text-muted-foreground tabular-nums", className)}>
+					<LoaderCircle className="size-3.5 shrink-0 animate-spin" aria-hidden />
+					<span>
+						<span aria-hidden>{message} </span>{queued.elapsed}
+						{queued.estimate && ` (usually ${queued.estimate})`}
+					</span>
+				</div>
+			)}
+		</>
 	);
 }
