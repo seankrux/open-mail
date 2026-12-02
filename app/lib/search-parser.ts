@@ -44,27 +44,25 @@ const OPERATOR_RE =
 export function parseSearchQuery(input: string): ParsedSearch {
 	const result: ParsedSearch = { query: "" };
 
-	// Extract all operators
-	let remaining = input;
+	// Extract operators and keep the text between their matched spans.
+	let remaining = "";
+	let offset = 0;
 	let match: RegExpExecArray | null;
 
 	// Reset lastIndex since we reuse the regex
 	OPERATOR_RE.lastIndex = 0;
-	const matches: { fullMatch: string; op: string; value: string }[] = [];
+	const matches: { op: string; value: string }[] = [];
 
 	while ((match = OPERATOR_RE.exec(input)) !== null) {
 		const op = match[1].toLowerCase();
 		const value = match[2] ?? match[3]; // quoted or unquoted
-		matches.push({ fullMatch: match[0], op, value });
-	}
-
-	// Remove matched operators from the input to get the free-text query
-	for (const m of matches) {
-		remaining = remaining.replace(m.fullMatch, "");
+		matches.push({ op, value });
+		remaining += input.slice(offset, match.index);
+		offset = OPERATOR_RE.lastIndex;
 	}
 
 	// Clean up remaining text as the free-text query
-	result.query = remaining.replace(/\s+/g, " ").trim();
+	result.query = (remaining + input.slice(offset)).replace(/\s+/g, " ").trim();
 
 	// Apply operators
 	for (const { op, value } of matches) {
