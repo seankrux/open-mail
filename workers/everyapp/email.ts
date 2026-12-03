@@ -16,6 +16,7 @@
  * routes await it and answer 502 with that code, writing the Sent copy only
  * after the gateway accepted the message.
  */
+import { EMAIL_LIMITS } from "@every-app/sdk/internal";
 import {
 	ConfigurationError,
 	GatewayRefusalError,
@@ -92,6 +93,7 @@ export function toGatewayMessage(message: EmailMessage | EmailMessageBuilder): S
 			"Raw MIME messages can't be sent through the gateway; send a structured message.",
 		);
 	}
+	const headers = fitReferences(message.headers);
 	return {
 		to: addresses(message.to) ?? [],
 		...(message.cc ? { cc: addresses(message.cc) } : {}),
@@ -101,9 +103,35 @@ export function toGatewayMessage(message: EmailMessage | EmailMessageBuilder): S
 		...(message.html ? { html: message.html } : {}),
 		from: named(message.from),
 		...(message.replyTo ? { replyTo: named(message.replyTo) } : {}),
-		...(message.headers && Object.keys(message.headers).length > 0 ? { headers: message.headers } : {}),
+		...(headers && Object.keys(headers).length > 0 ? { headers } : {}),
 		...(message.attachments?.length ? { attachments: message.attachments.map(attachment) } : {}),
 	};
+}
+
+/** Keep the thread root and a contiguous suffix of recent IDs within the gateway limit. */
+function fitReferences(headers: Record<string, string> | undefined): Record<string, string> | undefined {
+	if (!headers) return headers;
+	const name = Object.keys(headers).find((key) => key.toLowerCase() === "references");
+	if (!name) return headers;
+	const value = headers[name]!;
+	const encoder = new TextEncoder();
+	const limit = EMAIL_LIMITS.headerValueBytes;
+	if (encoder.encode(value).byteLength <= limit) return headers;
+
+	// Only compact the space-separated message IDs that the threading helper builds.
+	const ids = value.split(" ");
+	if (ids.some((id) => !id.endsWith(">") || !/^<[^<>\s\u0000-\u001f\u007f]+>$/u.test(id))) return headers;
+	const root = ids[0]!;
+	let remaining = limit - encoder.encode(root).byteLength;
+	let start = ids.length;
+	while (start > 1) {
+		const size = 1 + encoder.encode(ids[start - 1]!).byteLength;
+		if (size > remaining) break;
+		remaining -= size;
+		start--;
+	}
+	if (start === ids.length) return headers;
+	return { ...headers, [name]: [root, ...ids.slice(start)].join(" ") };
 }
 
 /**

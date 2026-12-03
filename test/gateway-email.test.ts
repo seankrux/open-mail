@@ -93,6 +93,28 @@ describe("toGatewayMessage", () => {
 		).toEqual({ to: "a@example.org", subject: "s", text: "t", from: { address: "dev@example.com" } });
 	});
 
+	it("keeps the root and recent IDs when References exceeds the gateway byte limit", () => {
+		const root = "<root@example.test>";
+		const recent = Array.from({ length: 47 }, (_, i) => `<${String(i).padStart(2, "0")}-${"é".repeat(20)}@example.test>`);
+		const references = [root, ...recent].join(" ");
+		const headers = { "In-Reply-To": recent.at(-1)!, References: references };
+		const message = toGatewayMessage({ from: "support@example.test", to: "a@example.test", subject: "Re: order", text: "OK", headers });
+
+		expect(references.length).toBeLessThan(2_048);
+		expect(new TextEncoder().encode(references).byteLength).toBeGreaterThan(2_048);
+		expect(parseSendEmailMessage(message)).toMatchObject({ ok: true });
+		expect(message.headers).toEqual({ "In-Reply-To": recent.at(-1), References: [root, ...recent.slice(-34)].join(" ") });
+		expect(headers.References).toBe(references);
+	});
+
+	it("leaves a short References value and other headers unchanged", () => {
+		const headers = { References: "<root@example.test> <latest@example.test>", "X-Note": "x".repeat(2_049) };
+		const message = toGatewayMessage({ from: "support@example.test", to: "a@example.test", subject: "Re: order", text: "OK", headers });
+
+		expect(message.headers).toEqual(headers);
+		expect(parseSendEmailMessage(message)).toMatchObject({ ok: false });
+	});
+
 	it("sends an inline part without a content id as an ordinary attachment (the gateway refuses inline without one)", () => {
 		const message = toGatewayMessage({
 			from: "dev@example.com",
