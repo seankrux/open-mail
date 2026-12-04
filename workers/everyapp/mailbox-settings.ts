@@ -80,7 +80,7 @@ export async function listUsableMailboxes(
 	userId: string | undefined,
 ): Promise<{ id: string; email: string; settings: Pick<PortMailboxSettings, "ownerId" | "provider"> }[]> {
 	const { objects } = await bucket.list({ prefix: "mailboxes/" });
-	const ids = objects.map((obj) => obj.key.replace("mailboxes/", "").replace(".json", ""));
+	const ids = objects.map((obj) => obj.key.replace("mailboxes/", "").replace(/\.json$/, ""));
 	const settings = (await Promise.all(ids.map((id) => readMailboxSettings(bucket, id)))).map(asSettings);
 	return ids.flatMap((id, i) => {
 		const { ownerId, provider } = settings[i];
