@@ -47,9 +47,9 @@ export function userLabelsOf(labelIds: readonly string[]): string[] {
 
 /** `labels` after adding and removing, order kept, no duplicates. */
 export function applyLabelChange(labels: readonly string[], add: readonly string[] = [], remove: readonly string[] = []): string[] {
-	const out = labels.filter((id) => !remove.includes(id));
-	for (const id of add) if (!out.includes(id) && !remove.includes(id)) out.push(id);
-	return out;
+	const remaining = new Set([...labels, ...add]);
+	for (const id of remove) remaining.delete(id);
+	return [...remaining];
 }
 
 /** What Gmail does when an email moves from one folder to another in OpenMail. */

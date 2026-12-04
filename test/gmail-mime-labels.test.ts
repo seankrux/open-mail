@@ -89,4 +89,14 @@ describe("labels and folders", () => {
 		expect(flagChange({ read: false, starred: true })).toEqual({ add: ["UNREAD", "STARRED"], remove: [] });
 		expect(applyLabelChange(["INBOX", "UNREAD"], ["STARRED", "INBOX"], ["UNREAD"])).toEqual(["INBOX", "STARRED"]);
 	});
+
+	it("keeps each surviving label once, in first-seen order", () => {
+		expect(
+			applyLabelChange(
+				["INBOX", "Label_1", "INBOX", "UNREAD"],
+				["Label_1", "Label_2", "Label_2", "UNREAD"],
+				["UNREAD"],
+			),
+		).toEqual(["INBOX", "Label_1", "Label_2"]);
+	});
 });
