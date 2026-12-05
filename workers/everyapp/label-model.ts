@@ -36,7 +36,8 @@ export type LabelThreadResult =
 export function normalizeLabelName(name: unknown): string | null {
 	if (typeof name !== "string") return null;
 	const trimmed = name.trim().replace(/\s+/g, " ");
-	if (!trimmed || trimmed.length > LABEL_NAME_MAX) return null;
+	const visible = trimmed.replace(/[\s\p{Default_Ignorable_Code_Point}]/gu, "");
+	if (!visible || trimmed.length > LABEL_NAME_MAX) return null;
 	return trimmed;
 }
 
