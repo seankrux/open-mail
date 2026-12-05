@@ -80,14 +80,16 @@ export function stripHtml(html: string): string {
 	return html.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
 }
 
+function decodeNumericEntity(entity: string, digits: string, radix: 10 | 16): string {
+	const value = Number.parseInt(digits, radix);
+	if (value <= 0 || value > 0x10ffff || (value >= 0xd800 && value <= 0xdfff)) return entity;
+	return String.fromCodePoint(value);
+}
+
 function decodeHtmlEntities(text: string): string {
 	return text
-		.replace(/&#(\d+);/g, (_match: string, code: string) =>
-			String.fromCharCode(Number(code)),
-		)
-		.replace(/&#x([0-9a-f]+);/gi, (_match: string, hex: string) =>
-			String.fromCharCode(Number.parseInt(hex, 16)),
-		)
+		.replace(/&#(\d+);/g, (entity, digits) => decodeNumericEntity(entity, digits, 10))
+		.replace(/&#x([0-9a-f]+);/gi, (entity, digits) => decodeNumericEntity(entity, digits, 16))
 		.replace(/&amp;/g, "&")
 		.replace(/&lt;/g, "<")
 		.replace(/&gt;/g, ">")
