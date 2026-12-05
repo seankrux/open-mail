@@ -74,6 +74,15 @@ describe("drafting status", () => {
 		expect(findDraftJob(undefined, { emailId: "a" })).toBeUndefined();
 	});
 
+	it("prefers a matching job with a valid timestamp over one without a usable time", () => {
+		const unknown = job({ state: "failed", queuedAt: "not a date" });
+		const old = job({ queuedAt: 10 });
+		const done = job({ state: "done", queuedAt: "1970-01-01T00:00:01.000Z" });
+		expect(findDraftJob([unknown, old, done], { threadId: "t1" })).toBe(done);
+		expect(findDraftJob([done, unknown], { emailId: "e1" })).toBe(done);
+		expect(findDraftJob([unknown, job({ queuedAt: NaN })], { emailId: "e1" })).toBe(unknown);
+	});
+
 	it("reads times as ISO text or epoch milliseconds", () => {
 		expect(toMillis(5)).toBe(5);
 		expect(toMillis("2026-10-31T00:00:00.000Z")).toBe(Date.UTC(2026, 9, 31));

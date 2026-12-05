@@ -70,12 +70,18 @@ export function findDraftJob(
 	target: { emailId?: string; threadId?: string | null },
 ): DraftJob | undefined {
 	let found: DraftJob | undefined;
+	let latest = Number.NEGATIVE_INFINITY;
 	for (const job of jobs ?? []) {
 		const matches =
 			(target.emailId && job.emailId === target.emailId) ||
 			(target.threadId && job.threadId === target.threadId);
 		if (!matches) continue;
-		if (!found || toMillis(job.queuedAt) > toMillis(found.queuedAt)) found = job;
+		const parsed = toMillis(job.queuedAt);
+		const queuedAt = Number.isFinite(parsed) ? parsed : Number.NEGATIVE_INFINITY;
+		if (!found || queuedAt > latest) {
+			found = job;
+			latest = queuedAt;
+		}
 	}
 	return found;
 }
